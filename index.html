@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>गरीबों का मसीहा</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
+header{background:linear-gradient(120deg,#ff6a00,#e52b00);color:white;padding:24px 16px;text-align:center;border-radius:0 0 25px 25px}
+header h1{margin:5px;font-size:27px}
+button{border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer}
+.lang{background:white;color:#e94300}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:18px;border-radius:18px;margin:15px 0;box-shadow:0 3px 14px #ccd3e5}
+.wallet{display:flex;justify-content:space-between;align-items:center}
+.coins{font-size:24px;color:#e65b00;font-weight:bold}
+h2{font-size:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border-radius:16px;padding:20px 8px;text-align:center;font-weight:bold}
+.tile span{font-size:30px;display:block;margin-bottom:8px}
+.play{background:#ed4300;color:white;width:100%;font-size:17px}
+#dice{font-size:55px;text-align:center;margin:15px}
+footer{text-align:center;padding:25px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<button class="lang" onclick="toggleLang()">हिंदी / English</button>
+<h1>❤️ गरीबों का मसीहा</h1>
+<p id="tag">खेलें और आनंद लें!</p>
+</header>
+<main>
+<div class="card wallet">
+<div>
+<div id="walletText">आपके कॉइन</div>
+<div class="coins">🪙 <span id="coins">100</span></div>
+</div>
+<div>🎁 <span id="bonus">10</span><br>Bonus</div>
+</div>
+
+<div class="card">
+<h2 id="gameTitle">🎲 लूडो गेम</h2>
+<div style="text-align:center" id="dice">🎲</div>
+<button class="play" onclick="rollDice()" id="roll">पासा फेंकें</button>
+<p id="result" style="text-align:center"></p>
+</div>
+
+<h2 id="menuTitle">हमारी सुविधाएँ</h2>
+<div class="grid">
+<div class="tile">🎮<span id="one">लूडो गेम</span></div>
+<div class="tile">🪙<span id="two">कॉइन वॉलेट</span></div>
+<div class="tile">🏆<span id="three">टूर्नामेंट</span></div>
+<div class="tile">🎁<span id="four">बोनस</span></div>
+</div>
+<div class="card">
+<h2 id="about">हमारे बारे में</h2>
+<p id="desc">गरीबों का मसीहा में आपका स्वागत है। यहाँ मनोरंजन के लिए खेलें।</p>
+</div>
+</main>
+<footer>© 2026 Garibon Ka Masiha</footer>
+
+<script>
+let coins=100;
+let english=false;
+function rollDice(){
+ let n=Math.floor(Math.random()*6)+1;
+ document.getElementById("dice").innerText=["⚀","⚁","⚂","⚃","⚄","⚅"][n-1];
+ document.getElementById("result").innerText=
+ english?"You rolled "+n:"आपका पासा आया "+n;
+}
+function toggleLang(){
+ english=!english;
+ const words=english?[
+ "Play and Enjoy!","Your Coins","Ludo Game","Roll Dice",
+ "Our Features","Ludo Game","Coin Wallet","Tournament",
+ "Bonus","About Us","Welcome to Garibon Ka Masiha. Play for entertainment."
+ ]:[
+ "खेलें और आनंद लें!","आपके कॉइन","लूडो गेम","पासा फेंकें",
+ "हमारी सुविधाएँ","लूडो गेम","कॉइन वॉलेट","टूर्नामेंट",
+ "बोनस","हमारे बारे में","गरीबों का मसीहा में आपका स्वागत है। यहाँ मनोरंजन के लिए खेलें।"
+ ];
+ ["tag","walletText","gameTitle","roll","menuTitle","one","two","three","four","about","desc"]
+ .forEach((id,i)=>document.getElementById(id).innerText=words[i]);
+}
+</script>
+</body>
+</html>
