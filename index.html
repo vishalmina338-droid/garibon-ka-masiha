@@ -1,88 +1,107 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>गरीबों का मसीहा</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
-header{background:linear-gradient(120deg,#ff6a00,#e52b00);color:white;padding:24px 16px;text-align:center;border-radius:0 0 25px 25px}
-header h1{margin:5px;font-size:27px}
-button{border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer}
-.lang{background:white;color:#e94300}
-main{padding:16px;max-width:600px;margin:auto}
-.card{background:white;padding:18px;border-radius:18px;margin:15px 0;box-shadow:0 3px 14px #ccd3e5}
-.wallet{display:flex;justify-content:space-between;align-items:center}
-.coins{font-size:24px;color:#e65b00;font-weight:bold}
-h2{font-size:20px}
+body{margin:0;background:#f2f5fc;font-family:Arial;color:#172554}
+header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align:center;padding:24px 12px;border-radius:0 0 25px 25px}
+header h1{font-size:26px}
+button{border:0;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer}
+.lang{background:white;color:#e52c00}
+main{max-width:550px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:16px;margin:14px 0;box-shadow:0 3px 12px #dce1ee}
+.wallet{display:flex;justify-content:space-between}
+.money{font-size:26px;color:#e65a00;font-weight:bold}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{background:#fff;border-radius:16px;padding:20px 8px;text-align:center;font-weight:bold}
-.tile span{font-size:30px;display:block;margin-bottom:8px}
-.play{background:#ed4300;color:white;width:100%;font-size:17px}
-#dice{font-size:55px;text-align:center;margin:15px}
-footer{text-align:center;padding:25px;color:#64748b}
+.item{background:white;padding:18px 8px;text-align:center;border-radius:15px}
+.item span{font-size:30px;display:block;margin-bottom:8px}
+.action{background:#e94a00;color:white;width:100%;margin-top:10px}
+.secondary{background:#e9edfa;color:#172554;width:100%;margin-top:8px}
+input{width:100%;padding:12px;border:1px solid #ccd3e5;border-radius:10px;margin:8px 0}
+h2{font-size:19px}
+footer{text-align:center;padding:20px;color:#64748b}
 </style>
 </head>
 <body>
 <header>
-<button class="lang" onclick="toggleLang()">हिंदी / English</button>
+<button class="lang" onclick="language()">हिंदी / English</button>
 <h1>❤️ गरीबों का मसीहा</h1>
-<p id="tag">खेलें और आनंद लें!</p>
+<p id="tag">सबके लिए मनोरंजन और उपयोगी सेवाएँ</p>
 </header>
 <main>
 <div class="card wallet">
-<div>
-<div id="walletText">आपके कॉइन</div>
-<div class="coins">🪙 <span id="coins">100</span></div>
+<div>🪙<br>मेरे रिवॉर्ड पॉइंट्स
+<div class="money" id="points">100</div></div>
+<div>🎁<br>बोनस पॉइंट्स
+<div class="money">10</div></div>
 </div>
-<div>🎁 <span id="bonus">10</span><br>Bonus</div>
+
+<h2>🌟 हमारी सुविधाएँ</h2>
+<div class="grid">
+<div class="item">📺<span>विज्ञापन</span>
+<button class="secondary" onclick="show('विज्ञापन की सुविधा स्वीकृति के बाद उपलब्ध होगी।')">जानकारी</button></div>
+<div class="item">👥<span>रेफरल</span>
+<button class="secondary" onclick="refer()">शेयर करें</button></div>
+<div class="item">💼<span>छोटे काम</span>
+<button class="secondary" onclick="show('उपलब्ध सत्यापित काम जल्द यहाँ दिखेंगे।')">काम देखें</button></div>
+<div class="item">🎲<span>लूडो गेम</span>
+<button class="secondary" onclick="location.href='#ludo'">खेलें</button></div>
 </div>
 
 <div class="card">
-<h2 id="gameTitle">🎲 लूडो गेम</h2>
-<div style="text-align:center" id="dice">🎲</div>
-<button class="play" onclick="rollDice()" id="roll">पासा फेंकें</button>
+<h2>👥 दोस्तों को आमंत्रित करें</h2>
+<p>अपना निमंत्रण लिंक दोस्तों के साथ शेयर करें।</p>
+<button class="action" onclick="refer()">लिंक शेयर करें</button>
+</div>
+
+<div class="card">
+<h2>💼 काम और रिवॉर्ड</h2>
+<p>सत्यापित छोटे काम पूरे करके रिवॉर्ड प्राप्त करें।</p>
+<button class="action" onclick="show('काम की सूची जल्द उपलब्ध होगी।')">काम देखें</button>
+</div>
+
+<div class="card" id="ludo">
+<h2>🎲 मनोरंजन के लिए पासा</h2>
+<div id="dice" style="font-size:55px;text-align:center">🎲</div>
+<button class="action" onclick="roll()">पासा फेंकें</button>
 <p id="result" style="text-align:center"></p>
 </div>
 
-<h2 id="menuTitle">हमारी सुविधाएँ</h2>
-<div class="grid">
-<div class="tile">🎮<span id="one">लूडो गेम</span></div>
-<div class="tile">🪙<span id="two">कॉइन वॉलेट</span></div>
-<div class="tile">🏆<span id="three">टूर्नामेंट</span></div>
-<div class="tile">🎁<span id="four">बोनस</span></div>
-</div>
 <div class="card">
-<h2 id="about">हमारे बारे में</h2>
-<p id="desc">गरीबों का मसीहा में आपका स्वागत है। यहाँ मनोरंजन के लिए खेलें।</p>
+<h2>👤 यूजर प्रोफाइल</h2>
+<input placeholder="अपना नाम लिखें">
+<input placeholder="ईमेल (वैकल्पिक)">
+<button class="action" onclick="show('यह केवल डेमो प्रोफाइल है।')">सेव करें</button>
+</div>
+
+<div class="card">
+<h2>💳 भुगतान जानकारी</h2>
+<p>सत्यापित कामों के वैध भुगतान की जानकारी यहाँ दिखाई जाएगी।</p>
+<p>अभी कोई वास्तविक भुगतान या निकासी सक्रिय नहीं है।</p>
 </div>
 </main>
 <footer>© 2026 Garibon Ka Masiha</footer>
-
 <script>
-let coins=100;
-let english=false;
-function rollDice(){
- let n=Math.floor(Math.random()*6)+1;
- document.getElementById("dice").innerText=["⚀","⚁","⚂","⚃","⚄","⚅"][n-1];
- document.getElementById("result").innerText=
- english?"You rolled "+n:"आपका पासा आया "+n;
+function show(msg){alert(msg)}
+function roll(){
+let n=Math.floor(Math.random()*6)+1;
+document.getElementById('dice').innerText=['⚀','⚁','⚂','⚃','⚄','⚅'][n-1];
+document.getElementById('result').innerText='पासा आया: '+n;
 }
-function toggleLang(){
- english=!english;
- const words=english?[
- "Play and Enjoy!","Your Coins","Ludo Game","Roll Dice",
- "Our Features","Ludo Game","Coin Wallet","Tournament",
- "Bonus","About Us","Welcome to Garibon Ka Masiha. Play for entertainment."
- ]:[
- "खेलें और आनंद लें!","आपके कॉइन","लूडो गेम","पासा फेंकें",
- "हमारी सुविधाएँ","लूडो गेम","कॉइन वॉलेट","टूर्नामेंट",
- "बोनस","हमारे बारे में","गरीबों का मसीहा में आपका स्वागत है। यहाँ मनोरंजन के लिए खेलें।"
- ];
- ["tag","walletText","gameTitle","roll","menuTitle","one","two","three","four","about","desc"]
- .forEach((id,i)=>document.getElementById(id).innerText=words[i]);
+function refer(){
+if(navigator.share){
+navigator.share({title:'गरीबों का मसीहा',text:'हमारी वेबसाइट देखें!',url:location.href});
+}else{
+navigator.clipboard.writeText(location.href).then(()=>alert('लिंक कॉपी हो गया!'));
+}
+}
+let en=false;
+function language(){
+en=!en;
+document.getElementById('tag').innerText=en?'Entertainment and useful services for everyone':'सबके लिए मनोरंजन और उपयोगी सेवाएँ';
 }
 </script>
 </body>
