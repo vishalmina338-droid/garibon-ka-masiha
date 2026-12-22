@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -5,104 +6,147 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>गरीबों का मसीहा</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f5fc;font-family:Arial;color:#172554}
-header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align:center;padding:24px 12px;border-radius:0 0 25px 25px}
-header h1{font-size:26px}
-button{border:0;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer}
-.lang{background:white;color:#e52c00}
-main{max-width:550px;margin:auto;padding:15px}
-.card{background:white;padding:18px;border-radius:16px;margin:14px 0;box-shadow:0 3px 12px #dce1ee}
-.wallet{display:flex;justify-content:space-between}
-.money{font-size:26px;color:#e65a00;font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:white;padding:18px 8px;text-align:center;border-radius:15px}
-.item span{font-size:30px;display:block;margin-bottom:8px}
-.action{background:#e94a00;color:white;width:100%;margin-top:10px}
-.secondary{background:#e9edfa;color:#172554;width:100%;margin-top:8px}
-input{width:100%;padding:12px;border:1px solid #ccd3e5;border-radius:10px;margin:8px 0}
-h2{font-size:19px}
-footer{text-align:center;padding:20px;color:#64748b}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5fc;color:#172554}
+header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align:center;padding:24px 12px}
+main{max-width:500px;margin:auto;padding:15px}
+.card{background:white;padding:18px;margin:14px 0;border-radius:16px;box-shadow:0 3px 12px #dce4ee}
+button{background:#e94a00;color:white;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin-top:8px;cursor:pointer}
+button:disabled{opacity:.5}
+input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #aaa;border-radius:10px;margin:8px 0;font-size:16px}
+h2{font-size:20px}
+small{color:#64748b}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
-<button class="lang" onclick="language()">हिंदी / English</button>
 <h1>❤️ गरीबों का मसीहा</h1>
-<p id="tag">सबके लिए मनोरंजन और उपयोगी सेवाएँ</p>
+<p>Garibon Ka Masiha</p>
 </header>
 <main>
-<div class="card wallet">
-<div>🪙<br>मेरे रिवॉर्ड पॉइंट्स
-<div class="money" id="points">100</div></div>
-<div>🎁<br>बोनस पॉइंट्स
-<div class="money">10</div></div>
+<div class="card">
+<h2>📱 मोबाइल OTP लॉगिन</h2>
+<div id="login">
+<label for="phone">मोबाइल नंबर (+91)</label>
+<input id="phone" type="tel" placeholder="10 अंकों का नंबर" maxlength="10">
+<div id="recaptcha-container"></div>
+<button id="send">OTP भेजें</button>
+<input id="otp" type="text" inputmode="numeric" maxlength="6" placeholder="OTP डालें" hidden>
+<button id="verify" hidden>OTP सत्यापित करें</button>
 </div>
-
-<h2>🌟 हमारी सुविधाएँ</h2>
-<div class="grid">
-<div class="item">📺<span>विज्ञापन</span>
-<button class="secondary" onclick="show('विज्ञापन की सुविधा स्वीकृति के बाद उपलब्ध होगी।')">जानकारी</button></div>
-<div class="item">👥<span>रेफरल</span>
-<button class="secondary" onclick="refer()">शेयर करें</button></div>
-<div class="item">💼<span>छोटे काम</span>
-<button class="secondary" onclick="show('उपलब्ध सत्यापित काम जल्द यहाँ दिखेंगे।')">काम देखें</button></div>
-<div class="item">🎲<span>लूडो गेम</span>
-<button class="secondary" onclick="location.href='#ludo'">खेलें</button></div>
+<div id="logged" hidden>
+<p id="user"></p>
+<button id="logout">लॉग आउट</button>
+</div>
+<p id="status" role="status"></p>
 </div>
 
 <div class="card">
-<h2>👥 दोस्तों को आमंत्रित करें</h2>
-<p>अपना निमंत्रण लिंक दोस्तों के साथ शेयर करें।</p>
-<button class="action" onclick="refer()">लिंक शेयर करें</button>
+<h2>🪙 डेमो वॉलेट</h2>
+<p>मेरे पॉइंट्स: 100</p>
+<p>बोनस पॉइंट्स: 10</p>
+<small>ये केवल डेमो पॉइंट्स हैं, इनकी नकद निकासी नहीं होती।</small>
+</div>
+
+<div class="card">
+<h2>👥 दोस्तों को बुलाएँ</h2>
+<button id="share">वेबसाइट शेयर करें</button>
+</div>
+
+<div class="card">
+<h2>🎲 पासा गेम</h2>
+<p id="dice" style="font-size:40px;text-align:center">🎲</p>
+<button id="roll">पासा फेंकें</button>
 </div>
 
 <div class="card">
 <h2>💼 काम और रिवॉर्ड</h2>
-<p>सत्यापित छोटे काम पूरे करके रिवॉर्ड प्राप्त करें।</p>
-<button class="action" onclick="show('काम की सूची जल्द उपलब्ध होगी।')">काम देखें</button>
-</div>
-
-<div class="card" id="ludo">
-<h2>🎲 मनोरंजन के लिए पासा</h2>
-<div id="dice" style="font-size:55px;text-align:center">🎲</div>
-<button class="action" onclick="roll()">पासा फेंकें</button>
-<p id="result" style="text-align:center"></p>
-</div>
-
-<div class="card">
-<h2>👤 यूजर प्रोफाइल</h2>
-<input placeholder="अपना नाम लिखें">
-<input placeholder="ईमेल (वैकल्पिक)">
-<button class="action" onclick="show('यह केवल डेमो प्रोफाइल है।')">सेव करें</button>
-</div>
-
-<div class="card">
-<h2>💳 भुगतान जानकारी</h2>
-<p>सत्यापित कामों के वैध भुगतान की जानकारी यहाँ दिखाई जाएगी।</p>
-<p>अभी कोई वास्तविक भुगतान या निकासी सक्रिय नहीं है।</p>
+<p>काम की सूची अभी उपलब्ध नहीं है।</p>
 </div>
 </main>
-<footer>© 2026 Garibon Ka Masiha</footer>
-<script>
-function show(msg){alert(msg)}
-function roll(){
-let n=Math.floor(Math.random()*6)+1;
-document.getElementById('dice').innerText=['⚀','⚁','⚂','⚃','⚄','⚅'][n-1];
-document.getElementById('result').innerText='पासा आया: '+n;
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {
+getAuth, RecaptchaVerifier, signInWithPhoneNumber,
+onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+const firebaseConfig = {
+apiKey:"AIzaSyAyc-U-Trz3NJNhjnXUi4d9nJU_Od1tDtE",
+authDomain:"garibon-ka-masiha-e201c.firebaseapp.com",
+projectId:"garibon-ka-masiha-e201c",
+storageBucket:"garibon-ka-masiha-e201c.firebasestorage.app",
+messagingSenderId:"1076652490423",
+appId:"1:1076652490423:web:c758ce68ad3740c5865732"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const el = id => document.getElementById(id);
+let verifier;
+let confirmation;
+
+el("send").onclick = async () => {
+const phone = el("phone").value.trim();
+if(!/^[6-9]\d{9}$/.test(phone)){
+el("status").textContent = "सही 10 अंकों का मोबाइल नंबर डालें।";
+return;
 }
-function refer(){
+el("send").disabled = true;
+el("status").textContent = "OTP भेजा जा रहा है...";
+try{
+if(!verifier){
+verifier = new RecaptchaVerifier(auth,"recaptcha-container",{
+size:"normal"
+});
+}
+confirmation = await signInWithPhoneNumber(auth,"+91"+phone,verifier);
+el("otp").hidden = false;
+el("verify").hidden = false;
+el("status").textContent = "OTP भेज दिया गया है।";
+}catch(e){
+el("status").textContent = "OTP नहीं भेजा गया: "+e.code;
+if(verifier){verifier.clear();verifier=null;}
+}finally{
+el("send").disabled = false;
+}
+};
+
+el("verify").onclick = async () => {
+if(!confirmation)return;
+try{
+await confirmation.confirm(el("otp").value.trim());
+el("status").textContent = "लॉगिन सफल।";
+}catch(e){
+el("status").textContent = "OTP गलत है या उसकी समय सीमा समाप्त हो गई।";
+}
+};
+
+onAuthStateChanged(auth, user => {
+el("login").hidden = !!user;
+el("logged").hidden = !user;
+el("user").textContent = user ? "लॉगिन नंबर: "+user.phoneNumber : "";
+});
+
+el("logout").onclick = async () => {
+await signOut(auth);
+el("status").textContent = "लॉग आउट हो गया।";
+};
+
+el("roll").onclick = () => {
+el("dice").textContent = ["⚀","⚁","⚂","⚃","⚄","⚅"][Math.floor(Math.random()*6)];
+};
+
+el("share").onclick = async () => {
+try{
 if(navigator.share){
-navigator.share({title:'गरीबों का मसीहा',text:'हमारी वेबसाइट देखें!',url:location.href});
+await navigator.share({title:"गरीबों का मसीहा",url:location.href});
 }else{
-navigator.clipboard.writeText(location.href).then(()=>alert('लिंक कॉपी हो गया!'));
+await navigator.clipboard.writeText(location.href);
+alert("लिंक कॉपी हो गया।");
 }
-}
-let en=false;
-function language(){
-en=!en;
-document.getElementById('tag').innerText=en?'Entertainment and useful services for everyone':'सबके लिए मनोरंजन और उपयोगी सेवाएँ';
-}
+}catch(e){}
+};
 </script>
 </body>
 </html>
