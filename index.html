@@ -6,15 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>गरीबों का मसीहा</title>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f2f5fc;color:#172554}
+body{margin:0;font-family:Arial;background:#f2f5fc;color:#172554}
 header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align:center;padding:24px 12px}
 main{max-width:500px;margin:auto;padding:15px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:16px;box-shadow:0 3px 12px #dce4ee}
-button{background:#e94a00;color:white;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin-top:8px;cursor:pointer}
-button:disabled{opacity:.5}
-input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #aaa;border-radius:10px;margin:8px 0;font-size:16px}
-h2{font-size:20px}
-small{color:#64748b}
+button{background:#e94a00;color:white;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin-top:8px}
+input{box-sizing:border-box;width:100%;padding:12px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -25,27 +22,22 @@ small{color:#64748b}
 </header>
 <main>
 <div class="card">
-<h2>📱 मोबाइल OTP लॉगिन</h2>
+<h2>🔐 Google Login</h2>
 <div id="login">
-<label for="phone">मोबाइल नंबर (+91)</label>
-<input id="phone" type="tel" placeholder="10 अंकों का नंबर" maxlength="10">
-<div id="recaptcha-container"></div>
-<button id="send">OTP भेजें</button>
-<input id="otp" type="text" inputmode="numeric" maxlength="6" placeholder="OTP डालें" hidden>
-<button id="verify" hidden>OTP सत्यापित करें</button>
+<button id="googleLogin">Google से लॉगिन करें</button>
 </div>
 <div id="logged" hidden>
 <p id="user"></p>
 <button id="logout">लॉग आउट</button>
 </div>
-<p id="status" role="status"></p>
+<p id="status"></p>
 </div>
 
 <div class="card">
 <h2>🪙 डेमो वॉलेट</h2>
 <p>मेरे पॉइंट्स: 100</p>
 <p>बोनस पॉइंट्स: 10</p>
-<small>ये केवल डेमो पॉइंट्स हैं, इनकी नकद निकासी नहीं होती।</small>
+<small>ये डेमो पॉइंट्स हैं, इनकी नकद निकासी नहीं होती।</small>
 </div>
 
 <div class="card">
@@ -64,11 +56,17 @@ small{color:#64748b}
 <p>काम की सूची अभी उपलब्ध नहीं है।</p>
 </div>
 </main>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+
 import {
-getAuth, RecaptchaVerifier, signInWithPhoneNumber,
-onAuthStateChanged, signOut
+getAuth,
+GoogleAuthProvider,
+signInWithRedirect,
+getRedirectResult,
+onAuthStateChanged,
+signOut
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -82,50 +80,29 @@ appId:"1:1076652490423:web:c758ce68ad3740c5865732"
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
 const el = id => document.getElementById(id);
-let verifier;
-let confirmation;
 
-el("send").onclick = async () => {
-const phone = el("phone").value.trim();
-if(!/^[6-9]\d{9}$/.test(phone)){
-el("status").textContent = "सही 10 अंकों का मोबाइल नंबर डालें।";
-return;
+el("googleLogin").onclick = async () => {
+try {
+el("status").textContent = "Google Login खुल रहा है...";
+await signInWithRedirect(auth, provider);
+} catch(e) {
+el("status").textContent = "गलती: " + e.code;
 }
-el("send").disabled = true;
-el("status").textContent = "OTP भेजा जा रहा है...";
-try{
-if(!verifier){
-verifier = new RecaptchaVerifier(auth,"recaptcha-container",{
-size:"normal"
+};
+
+getRedirectResult(auth).catch(e => {
+el("status").textContent = "लॉगिन में गलती: " + e.code;
 });
-}
-confirmation = await signInWithPhoneNumber(auth,"+91"+phone,verifier);
-el("otp").hidden = false;
-el("verify").hidden = false;
-el("status").textContent = "OTP भेज दिया गया है।";
-}catch(e){
-el("status").textContent = "OTP नहीं भेजा गया: "+e.code;
-if(verifier){verifier.clear();verifier=null;}
-}finally{
-el("send").disabled = false;
-}
-};
-
-el("verify").onclick = async () => {
-if(!confirmation)return;
-try{
-await confirmation.confirm(el("otp").value.trim());
-el("status").textContent = "लॉगिन सफल।";
-}catch(e){
-el("status").textContent = "OTP गलत है या उसकी समय सीमा समाप्त हो गई।";
-}
-};
 
 onAuthStateChanged(auth, user => {
 el("login").hidden = !!user;
 el("logged").hidden = !user;
-el("user").textContent = user ? "लॉगिन नंबर: "+user.phoneNumber : "";
+el("user").textContent = user
+? "स्वागत है " + (user.displayName || user.email)
+: "";
 });
 
 el("logout").onclick = async () => {
@@ -134,18 +111,22 @@ el("status").textContent = "लॉग आउट हो गया।";
 };
 
 el("roll").onclick = () => {
-el("dice").textContent = ["⚀","⚁","⚂","⚃","⚄","⚅"][Math.floor(Math.random()*6)];
+el("dice").textContent =
+["⚀","⚁","⚂","⚃","⚄","⚅"][Math.floor(Math.random()*6)];
 };
 
 el("share").onclick = async () => {
-try{
-if(navigator.share){
-await navigator.share({title:"गरीबों का मसीहा",url:location.href});
-}else{
+try {
+if(navigator.share) {
+await navigator.share({
+title:"गरीबों का मसीहा",
+url:location.href
+});
+} else {
 await navigator.clipboard.writeText(location.href);
 alert("लिंक कॉपी हो गया।");
 }
-}catch(e){}
+} catch(e) {}
 };
 </script>
 </body>
