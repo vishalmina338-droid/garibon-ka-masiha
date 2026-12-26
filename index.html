@@ -11,7 +11,6 @@ header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align
 main{max-width:500px;margin:auto;padding:15px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:16px;box-shadow:0 3px 12px #dce4ee}
 button{background:#e94a00;color:white;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin-top:8px}
-input{box-sizing:border-box;width:100%;padding:12px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -63,8 +62,9 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-
 import {
 getAuth,
 GoogleAuthProvider,
-signInWithRedirect,
-getRedirectResult,
+signInWithPopup,
+setPersistence,
+browserLocalPersistence,
 onAuthStateChanged,
 signOut
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -84,20 +84,23 @@ const provider = new GoogleAuthProvider();
 
 const el = id => document.getElementById(id);
 
+provider.setCustomParameters({
+prompt:"select_account"
+});
+
+await setPersistence(auth,browserLocalPersistence);
+
 el("googleLogin").onclick = async () => {
 try {
 el("status").textContent = "Google Login खुल रहा है...";
-await signInWithRedirect(auth, provider);
+await signInWithPopup(auth,provider);
+el("status").textContent = "लॉगिन सफल हुआ!";
 } catch(e) {
-el("status").textContent = "गलती: " + e.code;
+el("status").textContent = "Login Error: " + e.code;
 }
 };
 
-getRedirectResult(auth).catch(e => {
-el("status").textContent = "लॉगिन में गलती: " + e.code;
-});
-
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth,user => {
 el("login").hidden = !!user;
 el("logged").hidden = !user;
 el("user").textContent = user
@@ -106,8 +109,12 @@ el("user").textContent = user
 });
 
 el("logout").onclick = async () => {
+try {
 await signOut(auth);
 el("status").textContent = "लॉग आउट हो गया।";
+} catch(e) {
+el("status").textContent = e.code;
+}
 };
 
 el("roll").onclick = () => {
