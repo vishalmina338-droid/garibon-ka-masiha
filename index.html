@@ -7,17 +7,18 @@
 <title>Garibon Ka Masiha</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5fb;color:#222}
+body{margin:0;background:#f1f5fb;font-family:Arial;color:#222}
 header{background:linear-gradient(120deg,#0759d9,#7136c9);color:white;text-align:center;padding:25px 12px}
 main{max-width:500px;margin:auto;padding:14px}
-.card{background:white;padding:18px;margin:14px 0;border-radius:15px;box-shadow:0 3px 12px #ddd}
-button{background:#1264db;color:white;border:0;padding:13px;border-radius:9px;width:100%;font-size:16px;margin-top:10px}
+.card{background:white;padding:20px;margin:14px 0;border-radius:17px;box-shadow:0 4px 15px #ddd}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#1264db;color:white;font-size:17px;margin-top:12px}
 .green{background:#159447}
-input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
-.points{font-size:32px;color:#087b39;font-weight:bold}
-.small{color:#777;font-size:13px}
+input{width:100%;padding:14px;border:1px solid #ccc;border-radius:9px;font-size:16px}
+.points{font-size:35px;color:#07813c;font-weight:bold}
+.small{font-size:13px;color:#777}
 #dashboard{display:none}
-#status{color:#d22}
+#status{color:#d22;overflow-wrap:anywhere}
+.profile{width:65px;height:65px;border-radius:50%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -28,6 +29,7 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 </header>
 
 <main>
+
 <div class="card" id="login">
 <h2>🔐 Google Login</h2>
 <p>वेबसाइट में प्रवेश करें।</p>
@@ -38,36 +40,38 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 <div id="dashboard">
 
 <div class="card">
+<img id="photo" class="profile" style="display:none">
 <h2>नमस्ते, <span id="username">User</span> 👋</h2>
-<img id="photo" width="65" style="border-radius:50%;display:none">
 <p id="email"></p>
 <button id="logout">Logout</button>
 </div>
 
 <div class="card">
-<h3>💰 आपका Wallet</h3>
+<h2>💰 आपका Wallet</h2>
 <div class="points"><span id="points">0</span> Points</div>
 <p class="small">Points अभी नकद पैसे नहीं हैं।</p>
 </div>
 
 <div class="card">
-<h3>🎁 आपका Referral Code</h3>
+<h2>🎁 आपका Referral Code</h2>
 <input id="referral" readonly>
-<button id="copy" class="green">Code Copy करें</button>
+<button class="green" id="copy">Referral Code Copy करें</button>
 </div>
 
 <div class="card">
-<h3>🎯 रोजाना बोनस</h3>
-<p>रोजाना बोनस की सुविधा जल्द शुरू होगी।</p>
+<h2>🎯 रोजाना बोनस</h2>
+<p>रोजाना बोनस के लिए यहाँ Claim Request भेजें।</p>
+<button class="green" id="bonus">आज का बोनस Claim करें</button>
+<p id="bonusStatus"></p>
 </div>
 
 <div class="card">
-<h3>🏦 पैसे निकालें</h3>
+<h2>🏦 पैसे निकालें</h2>
 <p>भुगतान की सुविधा जल्द शुरू होगी।</p>
 </div>
 
 <div class="card">
-<h3>📢 दोस्तों को शेयर करें</h3>
+<h2>📢 दोस्तों को शेयर करें</h2>
 <button id="share">Share Website</button>
 </div>
 
@@ -106,18 +110,38 @@ const provider=new GoogleAuthProvider();
 
 const el=id=>document.getElementById(id);
 
+let currentUser=null;
+
+function todayIndia(){
+const parts=new Intl.DateTimeFormat("en",{
+timeZone:"Asia/Kolkata",
+year:"numeric",month:"2-digit",day:"2-digit"
+}).formatToParts(new Date());
+
+const p={};
+parts.forEach(x=>p[x.type]=x.value);
+return `${p.year}-${p.month}-${p.day}`;
+}
+
 el("googleLogin").onclick=async()=>{
 try{
 el("status").textContent="Login हो रहा है...";
 await setPersistence(auth,browserLocalPersistence);
 await signInWithPopup(auth,provider);
 }catch(e){
-el("status").textContent="Error: "+e.code;
+el("status").textContent="Login Error: "+e.code;
 }
 };
 
 onAuthStateChanged(auth,async user=>{
-if(user){
+currentUser=user;
+
+if(!user){
+el("login").style.display="block";
+el("dashboard").style.display="none";
+return;
+}
+
 el("login").style.display="none";
 el("dashboard").style.display="block";
 
@@ -129,40 +153,88 @@ el("photo").src=user.photoURL;
 el("photo").style.display="block";
 }
 
-const userRef=doc(db,"Users",user.uid);
-
 try{
+const userRef=doc(db,"Users",user.uid);
 const snap=await getDoc(userRef);
+const data=snap.exists()?snap.data():{};
 
-if(!snap.exists()){
-const code="GKM"+user.uid.slice(0,8).toUpperCase();
+// पहले से मौजूद यूजर का खाली Referral Code भी ठीक होगा।
+const code=data.referral_code ||
+("GKM"+user.uid.slice(0,8).toUpperCase());
 
 await setDoc(userRef,{
 Name:user.displayName||"User",
 email:user.email||"",
-points:0,
+points:data.points??0,
 referral_code:code,
-createdAtTimestamp:serverTimestamp()
-});
+createdAtTimestamp:data.createdAtTimestamp||serverTimestamp()
+},{merge:true});
 
-el("points").textContent=0;
+el("points").textContent=data.points??0;
 el("referral").value=code;
 
-}else{
-const data=snap.data();
-el("points").textContent=data.points??0;
-el("referral").value=data.referral_code||"अभी उपलब्ध नहीं";
-}
+await checkBonus();
 
 }catch(e){
-el("status").textContent="Database Error: "+e.code;
-}
-
-}else{
-el("login").style.display="block";
-el("dashboard").style.display="none";
+el("bonusStatus").textContent="Firebase Error: "+e.code;
 }
 });
+
+async function checkBonus(){
+if(!currentUser)return;
+
+const key=todayIndia();
+const bonusRef=doc(db,"BonusRequests",currentUser.uid+"_"+key);
+const snap=await getDoc(bonusRef);
+
+if(snap.exists()){
+el("bonus").disabled=true;
+el("bonus").textContent="आज की Request भेज दी गई";
+el("bonusStatus").textContent="आपकी आज की बोनस Request दर्ज है।";
+}else{
+el("bonus").disabled=false;
+el("bonus").textContent="आज का बोनस Claim करें";
+el("bonusStatus").textContent="आज की Request अभी नहीं भेजी गई है।";
+}
+}
+
+el("bonus").onclick=async()=>{
+if(!currentUser)return;
+
+try{
+el("bonus").disabled=true;
+el("bonusStatus").textContent="Request भेजी जा रही है...";
+
+const key=todayIndia();
+const requestRef=doc(
+db,"BonusRequests",
+currentUser.uid+"_"+key
+);
+
+const old=await getDoc(requestRef);
+
+if(old.exists()){
+el("bonusStatus").textContent="आज की Request पहले ही भेजी जा चुकी है।";
+await checkBonus();
+return;
+}
+
+await setDoc(requestRef,{
+uid:currentUser.uid,
+email:currentUser.email||"",
+date:key,
+status:"pending",
+createdAt:serverTimestamp()
+});
+
+el("bonusStatus").textContent="आपकी बोनस Request भेज दी गई है!";
+await checkBonus();
+
+}catch(e){
+el("bonusStatus").textContent="Request Error: "+e.code;
+el("bonus").disabled=false;
+}
+};
 
 el("logout").onclick=async()=>{
 await signOut(auth);
