@@ -4,137 +4,193 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>गरीबों का मसीहा</title>
+<title>Garibon Ka Masiha</title>
 <style>
-body{margin:0;font-family:Arial;background:#f2f5fc;color:#172554}
-header{background:linear-gradient(120deg,#ff7300,#e52c00);color:white;text-align:center;padding:24px 12px}
-main{max-width:500px;margin:auto;padding:15px}
-.card{background:white;padding:18px;margin:14px 0;border-radius:16px;box-shadow:0 3px 12px #dce4ee}
-button{background:#e94a00;color:white;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin-top:8px}
-[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5fb;color:#222}
+header{background:linear-gradient(120deg,#0759d9,#7136c9);color:white;text-align:center;padding:25px 12px}
+main{max-width:500px;margin:auto;padding:14px}
+.card{background:white;padding:18px;margin:14px 0;border-radius:15px;box-shadow:0 3px 12px #ddd}
+button{background:#1264db;color:white;border:0;padding:13px;border-radius:9px;width:100%;font-size:16px;margin-top:10px}
+.green{background:#159447}
+input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
+.points{font-size:32px;color:#087b39;font-weight:bold}
+.small{color:#777;font-size:13px}
+#dashboard{display:none}
+#status{color:#d22}
 </style>
 </head>
 <body>
+
 <header>
-<h1>❤️ गरीबों का मसीहा</h1>
-<p>Garibon Ka Masiha</p>
+<h2>❤️ गरीबों का मसीहा</h2>
+<p>आपकी मदद, आपकी कमाई</p>
 </header>
+
 <main>
-<div class="card">
+<div class="card" id="login">
 <h2>🔐 Google Login</h2>
-<div id="login">
-<button id="googleLogin">Google से लॉगिन करें</button>
-</div>
-<div id="logged" hidden>
-<p id="user"></p>
-<button id="logout">लॉग आउट</button>
-</div>
+<p>वेबसाइट में प्रवेश करें।</p>
+<button id="googleLogin">Google से Login करें</button>
 <p id="status"></p>
 </div>
 
+<div id="dashboard">
+
 <div class="card">
-<h2>🪙 डेमो वॉलेट</h2>
-<p>मेरे पॉइंट्स: 100</p>
-<p>बोनस पॉइंट्स: 10</p>
-<small>ये डेमो पॉइंट्स हैं, इनकी नकद निकासी नहीं होती।</small>
+<h2>नमस्ते, <span id="username">User</span> 👋</h2>
+<img id="photo" width="65" style="border-radius:50%;display:none">
+<p id="email"></p>
+<button id="logout">Logout</button>
 </div>
 
 <div class="card">
-<h2>👥 दोस्तों को बुलाएँ</h2>
-<button id="share">वेबसाइट शेयर करें</button>
+<h3>💰 आपका Wallet</h3>
+<div class="points"><span id="points">0</span> Points</div>
+<p class="small">Points अभी नकद पैसे नहीं हैं।</p>
 </div>
 
 <div class="card">
-<h2>🎲 पासा गेम</h2>
-<p id="dice" style="font-size:40px;text-align:center">🎲</p>
-<button id="roll">पासा फेंकें</button>
+<h3>🎁 आपका Referral Code</h3>
+<input id="referral" readonly>
+<button id="copy" class="green">Code Copy करें</button>
 </div>
 
 <div class="card">
-<h2>💼 काम और रिवॉर्ड</h2>
-<p>काम की सूची अभी उपलब्ध नहीं है।</p>
+<h3>🎯 रोजाना बोनस</h3>
+<p>रोजाना बोनस की सुविधा जल्द शुरू होगी।</p>
+</div>
+
+<div class="card">
+<h3>🏦 पैसे निकालें</h3>
+<p>भुगतान की सुविधा जल्द शुरू होगी।</p>
+</div>
+
+<div class="card">
+<h3>📢 दोस्तों को शेयर करें</h3>
+<button id="share">Share Website</button>
+</div>
+
 </div>
 </main>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 
 import {
-getAuth,
-GoogleAuthProvider,
-signInWithPopup,
-setPersistence,
-browserLocalPersistence,
-onAuthStateChanged,
-signOut
+getAuth,GoogleAuthProvider,signInWithPopup,
+setPersistence,browserLocalPersistence,
+onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
+import {
+getFirestore,doc,getDoc,setDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
 const firebaseConfig = {
-apiKey:"AIzaSyAyc-U-Trz3NJNhjnXUi4d9nJU_Od1tDtE",
-authDomain:"garibon-ka-masiha-e201c.firebaseapp.com",
-projectId:"garibon-ka-masiha-e201c",
-storageBucket:"garibon-ka-masiha-e201c.firebasestorage.app",
-messagingSenderId:"1076652490423",
-appId:"1:1076652490423:web:c758ce68ad3740c5865732"
+apiKey: "AIzaSyAyc-U-Trz3NJNhjnXUi4d9nJU_Od1tDtE",
+authDomain: "garibon-ka-masiha-e201c.firebaseapp.com",
+projectId: "garibon-ka-masiha-e201c",
+storageBucket: "garibon-ka-masiha-e201c.firebasestorage.app",
+messagingSenderId: "1076652490423",
+appId: "1:1076652490423:web:c758ce68ad3740c5865732",
+measurementId: "G-T42R0X9JBQ"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const provider = new GoogleAuthProvider();
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const provider=new GoogleAuthProvider();
 
-const el = id => document.getElementById(id);
+const el=id=>document.getElementById(id);
 
-provider.setCustomParameters({
-prompt:"select_account"
-});
-
+el("googleLogin").onclick=async()=>{
+try{
+el("status").textContent="Login हो रहा है...";
 await setPersistence(auth,browserLocalPersistence);
-
-el("googleLogin").onclick = async () => {
-try {
-el("status").textContent = "Google Login खुल रहा है...";
 await signInWithPopup(auth,provider);
-el("status").textContent = "लॉगिन सफल हुआ!";
-} catch(e) {
-el("status").textContent = "Login Error: " + e.code;
+}catch(e){
+el("status").textContent="Error: "+e.code;
 }
 };
 
-onAuthStateChanged(auth,user => {
-el("login").hidden = !!user;
-el("logged").hidden = !user;
-el("user").textContent = user
-? "स्वागत है " + (user.displayName || user.email)
-: "";
+onAuthStateChanged(auth,async user=>{
+if(user){
+el("login").style.display="none";
+el("dashboard").style.display="block";
+
+el("username").textContent=user.displayName||"User";
+el("email").textContent=user.email||"";
+
+if(user.photoURL){
+el("photo").src=user.photoURL;
+el("photo").style.display="block";
+}
+
+const userRef=doc(db,"Users",user.uid);
+
+try{
+const snap=await getDoc(userRef);
+
+if(!snap.exists()){
+const code="GKM"+user.uid.slice(0,8).toUpperCase();
+
+await setDoc(userRef,{
+Name:user.displayName||"User",
+email:user.email||"",
+points:0,
+referral_code:code,
+createdAtTimestamp:serverTimestamp()
 });
 
-el("logout").onclick = async () => {
-try {
+el("points").textContent=0;
+el("referral").value=code;
+
+}else{
+const data=snap.data();
+el("points").textContent=data.points??0;
+el("referral").value=data.referral_code||"अभी उपलब्ध नहीं";
+}
+
+}catch(e){
+el("status").textContent="Database Error: "+e.code;
+}
+
+}else{
+el("login").style.display="block";
+el("dashboard").style.display="none";
+}
+});
+
+el("logout").onclick=async()=>{
 await signOut(auth);
-el("status").textContent = "लॉग आउट हो गया।";
-} catch(e) {
-el("status").textContent = e.code;
+};
+
+el("copy").onclick=async()=>{
+try{
+await navigator.clipboard.writeText(el("referral").value);
+alert("Referral Code Copy हो गया!");
+}catch(e){
+alert("Copy नहीं हुआ।");
 }
 };
 
-el("roll").onclick = () => {
-el("dice").textContent =
-["⚀","⚁","⚂","⚃","⚄","⚅"][Math.floor(Math.random()*6)];
-};
-
-el("share").onclick = async () => {
-try {
-if(navigator.share) {
+el("share").onclick=async()=>{
+try{
+if(navigator.share){
 await navigator.share({
-title:"गरीबों का मसीहा",
+title:"Garibon Ka Masiha",
 url:location.href
 });
-} else {
+}else{
 await navigator.clipboard.writeText(location.href);
-alert("लिंक कॉपी हो गया।");
+alert("Website Link Copy हो गया!");
 }
-} catch(e) {}
+}catch(e){}
 };
+
 </script>
 </body>
 </html>
