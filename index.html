@@ -18,6 +18,7 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 .small{color:#777;font-size:13px}
 #dashboard{display:none}
 #status{color:#d22}
+#bonusStatus{color:#087b39;font-weight:bold}
 </style>
 </head>
 <body>
@@ -58,7 +59,9 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 
 <div class="card">
 <h3>🎯 रोजाना बोनस</h3>
-<p>रोजाना बोनस की सुविधा जल्द शुरू होगी।</p>
+<p>हर दिन 50 पॉइंट प्राप्त करें।</p>
+<button id="dailyBonus" class="green">50 पॉइंट प्राप्त करें</button>
+<p id="bonusStatus"></p>
 </div>
 
 <div class="card">
@@ -86,7 +89,8 @@ onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 import {
-getFirestore,doc,getDoc,setDoc,serverTimestamp
+getFirestore,doc,getDoc,setDoc,serverTimestamp,
+runTransaction
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -105,6 +109,8 @@ const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
 
 const el=id=>document.getElementById(id);
+
+let currentUserRef=null;
 
 el("googleLogin").onclick=async()=>{
 try{
@@ -129,15 +135,15 @@ el("photo").src=user.photoURL;
 el("photo").style.display="block";
 }
 
-const userRef=doc(db,"Users",user.uid);
+currentUserRef=doc(db,"Users",user.uid);
 
 try{
-const snap=await getDoc(userRef);
+const snap=await getDoc(currentUserRef);
 
 if(!snap.exists()){
 const code="GKM"+user.uid.slice(0,8).toUpperCase();
 
-await setDoc(userRef,{
+await setDoc(currentUserRef,{
 Name:user.displayName||"User",
 email:user.email||"",
 points:0,
@@ -159,10 +165,61 @@ el("status").textContent="Database Error: "+e.code;
 }
 
 }else{
+currentUserRef=null;
 el("login").style.display="block";
 el("dashboard").style.display="none";
 }
 });
+
+el("dailyBonus").onclick=async()=>{
+if(!currentUserRef)return;
+
+const btn=el("dailyBonus");
+btn.disabled=true;
+el("bonusStatus").textContent="बोनस चेक हो रहा है...";
+
+try{
+const today=new Date().toISOString().slice(0,10);
+
+const result=await runTransaction(db,async(transaction)=>{
+const snap=await transaction.get(currentUserRef);
+
+if(!snap.exists()){
+throw new Error("User document नहीं मिला");
+}
+
+const data=snap.data();
+
+if(data.lastDailyBonusDate===today){
+return {claimed:false,points:data.points??0};
+}
+
+const newPoints=(data.points??0)+50;
+
+transaction.update(currentUserRef,{
+points:newPoints,
+lastDailyBonusDate:today,
+lastDailyBonusAt:serverTimestamp()
+});
+
+return {claimed:true,points:newPoints};
+});
+
+el("points").textContent=result.points;
+
+if(result.claimed){
+el("bonusStatus").textContent="🎉 बधाई! 50 पॉइंट आपके Wallet में जुड़ गए।";
+}else{
+el("bonusStatus").textContent="आज का बोनस पहले ही मिल चुका है। कल फिर आइए।";
+}
+
+}catch(e){
+el("bonusStatus").textContent="Error: "+e.code;
+if(!e.code)el("bonusStatus").textContent=e.message;
+}finally{
+btn.disabled=false;
+}
+};
 
 el("logout").onclick=async()=>{
 await signOut(auth);
