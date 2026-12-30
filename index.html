@@ -12,8 +12,9 @@ header{background:linear-gradient(120deg,#0759d9,#7136c9);color:white;text-align
 main{max-width:500px;margin:auto;padding:14px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:15px;box-shadow:0 3px 12px #ddd}
 button{background:#1264db;color:white;border:0;padding:13px;border-radius:9px;width:100%;font-size:16px;margin-top:10px}
+button:disabled{opacity:.5}
 .green{background:#159447}
-input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
+input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px;margin:6px 0}
 .points{font-size:32px;color:#087b39;font-weight:bold}
 .small{color:#777;font-size:13px}
 #dashboard{display:none}
@@ -48,7 +49,8 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 <div class="card">
 <h3>💰 आपका Wallet</h3>
 <div class="points"><span id="points">0</span> Points</div>
-<p class="small">Points अभी नकद पैसे नहीं हैं।</p>
+<p class="small">10 Points = ₹1</p>
+<p id="rupees">₹0</p>
 </div>
 
 <div class="card">
@@ -66,7 +68,14 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 
 <div class="card">
 <h3>🏦 पैसे निकालें</h3>
-<p>भुगतान की सुविधा जल्द शुरू होगी।</p>
+<p>10 Points = ₹1</p>
+<p>न्यूनतम Withdraw: 500 Points = ₹50</p>
+<label>कितने Points निकालने हैं?</label>
+<input id="withdrawPoints" type="number" min="500" step="10" placeholder="कम से कम 500">
+<p id="withdrawAmount">रकम: ₹0</p>
+<button id="withdraw" class="green">Withdraw Request भेजें</button>
+<p id="withdrawStatus"></p>
+<p class="small">यह केवल भुगतान अनुरोध है। भुगतान की पुष्टि Admin द्वारा होगी। अभी कोई स्वचालित भुगतान नहीं होगा।</p>
 </div>
 
 <div class="card">
@@ -78,7 +87,6 @@ input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px}
 </main>
 
 <script type="module">
-
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 
@@ -90,7 +98,7 @@ onAuthStateChanged,signOut
 
 import {
 getFirestore,doc,getDoc,setDoc,serverTimestamp,
-runTransaction
+runTransaction,collection,addDoc
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -107,10 +115,15 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
-
 const el=id=>document.getElementById(id);
 
 let currentUserRef=null;
+let currentUser=null;
+
+function showPoints(points){
+el("points").textContent=points;
+el("rupees").textContent="₹"+(points/10).toFixed(2);
+}
 
 el("googleLogin").onclick=async()=>{
 try{
@@ -124,9 +137,9 @@ el("status").textContent="Error: "+e.code;
 
 onAuthStateChanged(auth,async user=>{
 if(user){
+currentUser=user;
 el("login").style.display="none";
 el("dashboard").style.display="block";
-
 el("username").textContent=user.displayName||"User";
 el("email").textContent=user.email||"";
 
@@ -142,7 +155,6 @@ const snap=await getDoc(currentUserRef);
 
 if(!snap.exists()){
 const code="GKM"+user.uid.slice(0,8).toUpperCase();
-
 await setDoc(currentUserRef,{
 Name:user.displayName||"User",
 email:user.email||"",
@@ -150,21 +162,18 @@ points:0,
 referral_code:code,
 createdAtTimestamp:serverTimestamp()
 });
-
-el("points").textContent=0;
+showPoints(0);
 el("referral").value=code;
-
 }else{
 const data=snap.data();
-el("points").textContent=data.points??0;
+showPoints(data.points??0);
 el("referral").value=data.referral_code||"अभी उपलब्ध नहीं";
 }
-
 }catch(e){
 el("status").textContent="Database Error: "+e.code;
 }
-
 }else{
+currentUser=null;
 currentUserRef=null;
 el("login").style.display="block";
 el("dashboard").style.display="none";
@@ -173,49 +182,85 @@ el("dashboard").style.display="none";
 
 el("dailyBonus").onclick=async()=>{
 if(!currentUserRef)return;
-
 const btn=el("dailyBonus");
 btn.disabled=true;
 el("bonusStatus").textContent="बोनस चेक हो रहा है...";
 
 try{
 const today=new Date().toISOString().slice(0,10);
-
-const result=await runTransaction(db,async(transaction)=>{
+const result=await runTransaction(db,async transaction=>{
 const snap=await transaction.get(currentUserRef);
-
-if(!snap.exists()){
-throw new Error("User document नहीं मिला");
-}
-
+if(!snap.exists())throw new Error("User document नहीं मिला");
 const data=snap.data();
 
 if(data.lastDailyBonusDate===today){
 return {claimed:false,points:data.points??0};
 }
-
 const newPoints=(data.points??0)+50;
-
 transaction.update(currentUserRef,{
 points:newPoints,
 lastDailyBonusDate:today,
 lastDailyBonusAt:serverTimestamp()
 });
-
 return {claimed:true,points:newPoints};
 });
 
-el("points").textContent=result.points;
+showPoints(result.points);
+el("bonusStatus").textContent=result.claimed?
+"🎉 50 पॉइंट आपके Wallet में जुड़ गए।":
+"आज का बोनस पहले ही मिल चुका है। कल फिर आइए।";
+}catch(e){
+el("bonusStatus").textContent="Error: "+e.message;
+}finally{
+btn.disabled=false;
+}
+};
 
-if(result.claimed){
-el("bonusStatus").textContent="🎉 बधाई! 50 पॉइंट आपके Wallet में जुड़ गए।";
-}else{
-el("bonusStatus").textContent="आज का बोनस पहले ही मिल चुका है। कल फिर आइए।";
+el("withdrawPoints").oninput=()=>{
+const p=Number(el("withdrawPoints").value);
+el("withdrawAmount").textContent=
+"रकम: ₹"+(Number.isFinite(p)&&p>0?p/10:0).toFixed(2);
+};
+
+el("withdraw").onclick=async()=>{
+if(!currentUserRef||!currentUser)return;
+
+const btn=el("withdraw");
+const p=Number(el("withdrawPoints").value);
+const status=el("withdrawStatus");
+
+if(!Number.isInteger(p)||p<500||p%10!==0){
+status.textContent="कम से कम 500 Points और 10 के गुणक में रकम डालें।";
+return;
 }
 
+btn.disabled=true;
+status.textContent="Wallet चेक हो रहा है...";
+
+try{
+const snap=await getDoc(currentUserRef);
+if(!snap.exists())throw new Error("Wallet नहीं मिला");
+
+const balance=snap.data().points??0;
+if(p>balance){
+throw new Error("आपके Wallet में पर्याप्त Points नहीं हैं।");
+}
+
+// अनुरोध केवल रिकॉर्ड होगा। इससे Points नहीं कटेंगे।
+await addDoc(collection(db,"withdrawalRequests"),{
+uid:currentUser.uid,
+email:currentUser.email||"",
+points:p,
+amountRupees:p/10,
+status:"pending",
+createdAt:serverTimestamp()
+});
+
+status.textContent="आपकी Request जमा हो गई है। Admin की जाँच बाकी है।";
+el("withdrawPoints").value="";
+el("withdrawAmount").textContent="रकम: ₹0";
 }catch(e){
-el("bonusStatus").textContent="Error: "+e.code;
-if(!e.code)el("bonusStatus").textContent=e.message;
+status.textContent="Request नहीं भेजी गई: "+e.message;
 }finally{
 btn.disabled=false;
 }
@@ -247,7 +292,6 @@ alert("Website Link Copy हो गया!");
 }
 }catch(e){}
 };
-
 </script>
 </body>
 </html>
