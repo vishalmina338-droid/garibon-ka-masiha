@@ -8,121 +8,112 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f5fb;color:#222}
-header{background:linear-gradient(120deg,#0759d9,#7136c9);color:white;text-align:center;padding:25px 12px}
-main{max-width:500px;margin:auto;padding:14px}
+header{background:linear-gradient(120deg,#0759d9,#7136c9);color:white;text-align:center;padding:22px}
+main{max-width:550px;margin:auto;padding:14px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:15px;box-shadow:0 3px 12px #ddd}
-button{background:#1264db;color:white;border:0;padding:13px;border-radius:9px;width:100%;font-size:16px;margin-top:10px}
-button:disabled{opacity:.5}
+button{background:#1264db;color:white;border:0;padding:12px;border-radius:9px;width:100%;font-size:15px;margin-top:9px}
 .green{background:#159447}
+.red{background:#c62828}
 input{padding:12px;width:100%;border:1px solid #ccc;border-radius:8px;margin:6px 0}
-.points{font-size:32px;color:#087b39;font-weight:bold}
-.small{color:#777;font-size:13px}
-#dashboard{display:none}
-#status{color:#d22}
-#bonusStatus{color:#087b39;font-weight:bold}
+.points{font-size:30px;color:#087b39;font-weight:bold}
+.small{font-size:13px;color:#777}
+#dashboard,#admin{display:none}
+.item{border:1px solid #ddd;padding:12px;margin:10px 0;border-radius:9px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>❤️ गरीबों का मसीहा</h2>
 <p>आपकी मदद, आपकी कमाई</p>
 </header>
-
 <main>
 <div class="card" id="login">
-<h2>🔐 Google Login</h2>
-<p>वेबसाइट में प्रवेश करें।</p>
+<h3>🔐 Google Login</h3>
 <button id="googleLogin">Google से Login करें</button>
 <p id="status"></p>
 </div>
 
 <div id="dashboard">
-
 <div class="card">
-<h2>नमस्ते, <span id="username">User</span> 👋</h2>
-<img id="photo" width="65" style="border-radius:50%;display:none">
+<h3>नमस्ते, <span id="username"></span> 👋</h3>
 <p id="email"></p>
 <button id="logout">Logout</button>
 </div>
-
 <div class="card">
-<h3>💰 आपका Wallet</h3>
+<h3>💰 Wallet</h3>
 <div class="points"><span id="points">0</span> Points</div>
-<p class="small">10 Points = ₹1</p>
 <p id="rupees">₹0</p>
 </div>
-
 <div class="card">
-<h3>🎁 आपका Referral Code</h3>
+<h3>🎁 Referral Code</h3>
 <input id="referral" readonly>
 <button id="copy" class="green">Code Copy करें</button>
 </div>
-
 <div class="card">
 <h3>🎯 रोजाना बोनस</h3>
-<p>हर दिन 50 पॉइंट प्राप्त करें।</p>
+<p>50 पॉइंट रोजाना</p>
 <button id="dailyBonus" class="green">50 पॉइंट प्राप्त करें</button>
 <p id="bonusStatus"></p>
 </div>
-
 <div class="card">
 <h3>🏦 पैसे निकालें</h3>
 <p>10 Points = ₹1</p>
-<p>न्यूनतम Withdraw: 500 Points = ₹50</p>
-<label>कितने Points निकालने हैं?</label>
-<input id="withdrawPoints" type="number" min="500" step="10" placeholder="कम से कम 500">
+<input id="withdrawPoints" type="number" min="500" step="10" placeholder="कम से कम 500 Points">
 <p id="withdrawAmount">रकम: ₹0</p>
-<button id="withdraw" class="green">Withdraw Request भेजें</button>
+<button id="withdraw" class="green">Withdrawal Request</button>
 <p id="withdrawStatus"></p>
-<p class="small">यह केवल भुगतान अनुरोध है। भुगतान की पुष्टि Admin द्वारा होगी। अभी कोई स्वचालित भुगतान नहीं होगा।</p>
+<p class="small">यह अनुरोध है, भुगतान की गारंटी नहीं।</p>
 </div>
-
 <div class="card">
 <h3>📢 दोस्तों को शेयर करें</h3>
 <button id="share">Share Website</button>
 </div>
+</div>
 
+<div id="admin">
+<div class="card">
+<h2>👑 Admin Panel</h2>
+<p>Admin Dashboard</p>
+<button id="loadUsers">Users देखें</button>
+<button id="loadRequests">Withdrawal Requests देखें</button>
+<div id="adminData"></div>
+</div>
 </div>
 </main>
 
 <script type="module">
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
 getAuth,GoogleAuthProvider,signInWithPopup,
 setPersistence,browserLocalPersistence,
 onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-
 import {
 getFirestore,doc,getDoc,setDoc,serverTimestamp,
-runTransaction,collection,addDoc
+runTransaction,collection,addDoc,getDocs,query,orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-const firebaseConfig = {
-apiKey: "AIzaSyAyc-U-Trz3NJNhjnXUi4d9nJU_Od1tDtE",
-authDomain: "garibon-ka-masiha-e201c.firebaseapp.com",
-projectId: "garibon-ka-masiha-e201c",
-storageBucket: "garibon-ka-masiha-e201c.firebasestorage.app",
-messagingSenderId: "1076652490423",
-appId: "1:1076652490423:web:c758ce68ad3740c5865732",
-measurementId: "G-T42R0X9JBQ"
+const firebaseConfig={
+apiKey:"AIzaSyAyc-U-Trz3NJNhjnXUi4d9nJU_Od1tDtE",
+authDomain:"garibon-ka-masiha-e201c.firebaseapp.com",
+projectId:"garibon-ka-masiha-e201c",
+storageBucket:"garibon-ka-masiha-e201c.firebasestorage.app",
+messagingSenderId:"1076652490423",
+appId:"1:1076652490423:web:c758ce68ad3740c5865732",
+measurementId:"G-T42R0X9JBQ"
 };
 
+const ADMIN_UID="WOJMdfa3FHWuK1U6JHS153ISQnl2";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
 const el=id=>document.getElementById(id);
+let currentUser=null,currentRef=null;
 
-let currentUserRef=null;
-let currentUser=null;
-
-function showPoints(points){
-el("points").textContent=points;
-el("rupees").textContent="₹"+(points/10).toFixed(2);
+function showPoints(p){
+el("points").textContent=p;
+el("rupees").textContent="₹"+(p/10).toFixed(2);
 }
 
 el("googleLogin").onclick=async()=>{
@@ -130,166 +121,130 @@ try{
 el("status").textContent="Login हो रहा है...";
 await setPersistence(auth,browserLocalPersistence);
 await signInWithPopup(auth,provider);
-}catch(e){
-el("status").textContent="Error: "+e.code;
-}
+}catch(e){el("status").textContent="Error: "+e.code;}
 };
 
 onAuthStateChanged(auth,async user=>{
-if(user){
 currentUser=user;
-el("login").style.display="none";
+el("login").style.display=user?"none":"block";
+el("dashboard").style.display="none";
+el("admin").style.display="none";
+if(!user)return;
+
+if(user.uid===ADMIN_UID){
+el("admin").style.display="block";
+return;
+}
 el("dashboard").style.display="block";
 el("username").textContent=user.displayName||"User";
 el("email").textContent=user.email||"";
-
-if(user.photoURL){
-el("photo").src=user.photoURL;
-el("photo").style.display="block";
-}
-
-currentUserRef=doc(db,"Users",user.uid);
-
+currentRef=doc(db,"Users",user.uid);
 try{
-const snap=await getDoc(currentUserRef);
-
-if(!snap.exists()){
-const code="GKM"+user.uid.slice(0,8).toUpperCase();
-await setDoc(currentUserRef,{
+let s=await getDoc(currentRef);
+if(!s.exists()){
+let code="GKM"+user.uid.slice(0,8).toUpperCase();
+await setDoc(currentRef,{
 Name:user.displayName||"User",
-email:user.email||"",
-points:0,
-referral_code:code,
-createdAtTimestamp:serverTimestamp()
+email:user.email||"",points:0,
+referral_code:code,createdAtTimestamp:serverTimestamp()
 });
-showPoints(0);
-el("referral").value=code;
-}else{
-const data=snap.data();
-showPoints(data.points??0);
-el("referral").value=data.referral_code||"अभी उपलब्ध नहीं";
+s=await getDoc(currentRef);
 }
-}catch(e){
-el("status").textContent="Database Error: "+e.code;
-}
-}else{
-currentUser=null;
-currentUserRef=null;
-el("login").style.display="block";
-el("dashboard").style.display="none";
-}
+let d=s.data();
+showPoints(d.points||0);
+el("referral").value=d.referral_code||"";
+}catch(e){el("status").textContent="Database Error: "+e.code;}
 });
 
 el("dailyBonus").onclick=async()=>{
-if(!currentUserRef)return;
-const btn=el("dailyBonus");
-btn.disabled=true;
-el("bonusStatus").textContent="बोनस चेक हो रहा है...";
-
+if(!currentRef)return;
+let b=el("dailyBonus");
+b.disabled=true;
 try{
-const today=new Date().toISOString().slice(0,10);
-const result=await runTransaction(db,async transaction=>{
-const snap=await transaction.get(currentUserRef);
-if(!snap.exists())throw new Error("User document नहीं मिला");
-const data=snap.data();
-
-if(data.lastDailyBonusDate===today){
-return {claimed:false,points:data.points??0};
-}
-const newPoints=(data.points??0)+50;
-transaction.update(currentUserRef,{
-points:newPoints,
-lastDailyBonusDate:today,
-lastDailyBonusAt:serverTimestamp()
+let today=new Date().toISOString().slice(0,10);
+let result=await runTransaction(db,async t=>{
+let s=await t.get(currentRef);
+let d=s.data();
+if(d.lastDailyBonusDate===today)
+return {claimed:false,points:d.points||0};
+let p=(d.points||0)+50;
+t.update(currentRef,{points:p,lastDailyBonusDate:today});
+return {claimed:true,points:p};
 });
-return {claimed:true,points:newPoints};
-});
-
 showPoints(result.points);
 el("bonusStatus").textContent=result.claimed?
-"🎉 50 पॉइंट आपके Wallet में जुड़ गए।":
-"आज का बोनस पहले ही मिल चुका है। कल फिर आइए।";
-}catch(e){
-el("bonusStatus").textContent="Error: "+e.message;
-}finally{
-btn.disabled=false;
-}
+"50 Points जुड़ गए!":"आज का बोनस पहले मिल चुका है।";
+}catch(e){el("bonusStatus").textContent="Error: "+e.code;}
+b.disabled=false;
 };
 
 el("withdrawPoints").oninput=()=>{
-const p=Number(el("withdrawPoints").value);
-el("withdrawAmount").textContent=
-"रकम: ₹"+(Number.isFinite(p)&&p>0?p/10:0).toFixed(2);
+let p=Number(el("withdrawPoints").value);
+el("withdrawAmount").textContent="रकम: ₹"+(p>0?p/10:0).toFixed(2);
 };
 
 el("withdraw").onclick=async()=>{
-if(!currentUserRef||!currentUser)return;
-
-const btn=el("withdraw");
-const p=Number(el("withdrawPoints").value);
-const status=el("withdrawStatus");
-
+let p=Number(el("withdrawPoints").value);
 if(!Number.isInteger(p)||p<500||p%10!==0){
-status.textContent="कम से कम 500 Points और 10 के गुणक में रकम डालें।";
+el("withdrawStatus").textContent="कम से कम 500 और 10 के गुणक में Points डालें।";
 return;
 }
-
-btn.disabled=true;
-status.textContent="Wallet चेक हो रहा है...";
-
 try{
-const snap=await getDoc(currentUserRef);
-if(!snap.exists())throw new Error("Wallet नहीं मिला");
-
-const balance=snap.data().points??0;
-if(p>balance){
-throw new Error("आपके Wallet में पर्याप्त Points नहीं हैं।");
-}
-
-// अनुरोध केवल रिकॉर्ड होगा। इससे Points नहीं कटेंगे।
+let s=await getDoc(currentRef);
+if(!s.exists()||(s.data().points||0)<p)
+throw new Error("Wallet में पर्याप्त Points नहीं हैं।");
 await addDoc(collection(db,"withdrawalRequests"),{
-uid:currentUser.uid,
-email:currentUser.email||"",
-points:p,
-amountRupees:p/10,
-status:"pending",
+uid:currentUser.uid,email:currentUser.email||"",
+points:p,amountRupees:p/10,status:"pending",
 createdAt:serverTimestamp()
 });
-
-status.textContent="आपकी Request जमा हो गई है। Admin की जाँच बाकी है।";
+el("withdrawStatus").textContent="Request जमा हो गई।";
 el("withdrawPoints").value="";
 el("withdrawAmount").textContent="रकम: ₹0";
-}catch(e){
-status.textContent="Request नहीं भेजी गई: "+e.message;
-}finally{
-btn.disabled=false;
-}
+}catch(e){el("withdrawStatus").textContent=e.message||e.code;}
 };
 
-el("logout").onclick=async()=>{
-await signOut(auth);
-};
-
-el("copy").onclick=async()=>{
+el("loadUsers").onclick=async()=>{
+let out=el("adminData");
+out.textContent="लोड हो रहा है...";
 try{
-await navigator.clipboard.writeText(el("referral").value);
-alert("Referral Code Copy हो गया!");
-}catch(e){
-alert("Copy नहीं हुआ।");
-}
+let s=await getDocs(collection(db,"Users"));
+out.innerHTML="<h3>Users</h3>";
+s.forEach(x=>{
+let d=x.data();
+let div=document.createElement("div");
+div.className="item";
+div.textContent=(d.Name||"User")+" | "+(d.email||"")+" | "+(d.points||0)+" Points";
+out.appendChild(div);
+});
+}catch(e){out.textContent="Users नहीं खुल सके: "+e.code;}
 };
 
+el("loadRequests").onclick=async()=>{
+let out=el("adminData");
+out.textContent="लोड हो रहा है...";
+try{
+let s=await getDocs(query(collection(db,"withdrawalRequests"),orderBy("createdAt","desc")));
+out.innerHTML="<h3>Withdrawal Requests</h3>";
+s.forEach(x=>{
+let d=x.data();
+let div=document.createElement("div");
+div.className="item";
+div.textContent="Email: "+d.email+" | Points: "+d.points+" | Amount: ₹"+d.amountRupees+" | Status: "+d.status;
+out.appendChild(div);
+});
+}catch(e){out.textContent="Requests नहीं खुलीं: "+e.code;}
+};
+
+el("logout").onclick=()=>signOut(auth);
+el("copy").onclick=async()=>{
+try{await navigator.clipboard.writeText(el("referral").value);alert("Copy हो गया!");}
+catch(e){alert("Copy नहीं हुआ");}
+};
 el("share").onclick=async()=>{
 try{
-if(navigator.share){
-await navigator.share({
-title:"Garibon Ka Masiha",
-url:location.href
-});
-}else{
-await navigator.clipboard.writeText(location.href);
-alert("Website Link Copy हो गया!");
-}
+if(navigator.share)await navigator.share({title:"Garibon Ka Masiha",url:location.href});
+else{await navigator.clipboard.writeText(location.href);alert("Link Copy हो गया!");}
 }catch(e){}
 };
 </script>
